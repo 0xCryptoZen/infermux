@@ -110,6 +110,28 @@ func (h *Handler) Providers(w http.ResponseWriter, r *http.Request) {
 	json.NewEncoder(w).Encode(resp)
 }
 
+// HealthResponse is the JSON body for GET /health.
+type HealthResponse struct {
+	Status   string `json:"status"`
+	Provider string `json:"provider,omitempty"`
+}
+
+// Health handles GET /health — returns health status of the service.
+func (h *Handler) Health(w http.ResponseWriter, r *http.Request) {
+	resp := HealthResponse{Status: "ok"}
+
+	// Try to get first registered provider to include in health check
+	providers := h.registry.Providers()
+	if len(providers) > 0 {
+		if p, ok := h.registry.Get(providers[0]); ok {
+			resp.Provider = p.Name()
+		}
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(resp)
+}
+
 // InferFromCLI performs a one-shot inference from CLI arguments.
 func InferFromCLI(ctx context.Context, router *Router, model, prompt string) (protocol.InferResponse, error) {
 	req := protocol.InferRequest{
