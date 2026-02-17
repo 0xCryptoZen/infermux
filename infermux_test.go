@@ -296,3 +296,25 @@ func TestInferFromCLI(t *testing.T) {
 		t.Errorf("Content = %s, want 'echo: cli test'", resp.Content)
 	}
 }
+
+func TestHandlerHealth(t *testing.T) {
+	h := testHandler()
+	req := httptest.NewRequest("GET", "/health", nil)
+	w := httptest.NewRecorder()
+	h.Health(w, req)
+
+	if w.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200, body: %s", w.Code, w.Body.String())
+	}
+
+	var resp HealthResponse
+	if err := json.Unmarshal(w.Body.Bytes(), &resp); err != nil {
+		t.Fatal(err)
+	}
+	if resp.Status != "ok" {
+		t.Errorf("status = %s, want ok", resp.Status)
+	}
+	if resp.Provider != "echo" {
+		t.Errorf("provider = %s, want echo", resp.Provider)
+	}
+}
